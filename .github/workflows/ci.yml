@@ -1,0 +1,102 @@
+name: ci
+
+# Started by hand only: Actions tab, "Run workflow".
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    # the siblings sit beside mics, as `../fx-micro*` in docs/testing.md
+    defaults:
+      run:
+        working-directory: fx-microscope
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fx-microscope
+          persist-credentials: false
+      # full history: the testkit reads the pin tag, the catalog and the session file with git show and git tag
+      - uses: actions/checkout@v4
+        with:
+          repository: fjcp-au/fx-microprotocol
+          path: fx-microprotocol
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: fjcp-au/fx-microharness
+          path: fx-microharness
+          fetch-depth: 0
+          persist-credentials: false
+      # the harness finds its core, toolbox and session proxy only beside its own binary
+      - uses: actions/checkout@v4
+        with:
+          repository: fjcp-au/fx-microloop
+          path: fx-microloop
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: fjcp-au/fx-microproxy
+          path: fx-microproxy
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: fjcp-au/fx-microtoolbox
+          path: fx-microtoolbox
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            fx-microscope/tmp/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('fx-microscope/Cargo.lock', 'fx-microharness/Cargo.lock', 'fx-microloop/Cargo.lock', 'fx-microproxy/Cargo.lock', 'fx-microtoolbox/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+      - name: Make tmp
+        run: mkdir -p tmp
+      # the shared crates are pinned by a local file:// URL; on a runner it resolves to the public repo
+      - name: Resolve the fx-microprotocol pins
+        run: git config --global url."https://github.com/fjcp-au/".insteadOf "file:///Users/felix/Development/fx-agents/"
+      # the outside tests drive the real core, beside its toolbox and session proxy, all in one target folder
+      - name: Build the micro core
+        run: cargo build --manifest-path ../fx-microloop/Cargo.toml --target-dir tmp/target
+      - name: Build the toolbox
+        run: cargo build --manifest-path ../fx-microtoolbox/Cargo.toml --target-dir tmp/target
+      - name: Build the session proxy
+        run: cargo build --manifest-path ../fx-microproxy/Cargo.toml --target-dir tmp/target
+      - name: Build the harness
+        run: cargo build --manifest-path ../fx-microharness/Cargo.toml --target-dir tmp/target
+      - name: Install the toolbox where the tests look
+        run: |
+          mkdir -p "$HOME/.cargo/bin"
+          cp tmp/target/debug/fx-microtoolbox "$HOME/.cargo/bin/fx-microtoolbox"
+      # the terminal tests read the session log with python3 and PyYAML, and a skip fails under CI
+      - name: Install PyYAML
+        run: python3 -c 'import yaml' 2>/dev/null || pip3 install --break-system-packages pyyaml
+      # the nested seatbelt, which the oneshot tests need
+      - name: Check sandbox-exec works
+        run: /usr/bin/sandbox-exec -p '(version 1)(allow process-exec*)(allow file-read*)' /usr/bin/true
+      # a runner has no sandbox, so one job runs both partitions, inside first; every test's result shows as it ends
+      # TMPDIR is short and outside /var/folders, as in the harness's own ci.yml
+      - name: Inside tests
+        env:
+          TMPDIR: /private/tmp/mics
+          MICA_CORE_BIN: ${{ github.workspace }}/fx-microscope/tmp/target/debug/fx-microharness
+        run: |
+          mkdir -p "$TMPDIR"
+          cargo nextest run --workspace --locked --profile inside --status-level all --final-status-level fail
+      - name: Outside tests
+        env:
+          TMPDIR: /private/tmp/mics
+          MICA_CORE_BIN: ${{ github.workspace }}/fx-microscope/tmp/target/debug/fx-microharness
+        run: |
+          mkdir -p "$TMPDIR"
+          cargo nextest run --workspace --locked --profile outside --status-level all --final-status-level fail

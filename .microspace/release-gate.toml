@@ -1,0 +1,9 @@
+# The release gate's facts for this repo; the script is the global unsafe release-gate
+# nextest profiles (.config/nextest.toml): the tests inside the sandbox, and the ones that must run outside it
+inside-profile  = "inside"
+outside-profile = "outside"
+min-lines       = 95
+changes        = "committed"
+workspace-wide = ["Cargo.toml", "Cargo.lock", ".cargo/"]
+dependents     = "metadata"
+full-args      = ["--exclude-from-report", "microscope-testkit"]

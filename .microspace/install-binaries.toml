@@ -1,0 +1,2 @@
+# The install facts for this repo; the script is the global reported install-binaries
+crates = ["crates/microscope"]

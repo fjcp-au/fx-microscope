@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+
+members = [
+    "crates/microscope",
+    "crates/microscope-testkit",
+]
+
+
+[workspace.package]
+rust-version = "1.87"
+edition      = "2021"
+version      = "1.23.0"
+license      = "MIT"
+publish      = false
+
+
+[workspace.dependencies]
+microscope-testkit = { path = "crates/microscope-testkit" }
+
+libc       = "0.2"
+regex      = "1"
+rustyline  = { version = "18", features = ["buffer-redux"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tempfile   = "3"
+# NOTE: buffer-redux means bytes read past an accepted line stay for the next readline
+# (without it, lines typed ahead or pasted together are silently dropped)
+
+
+# less debug info keeps the build cache small (the test profile inherits dev);
+# backtraces keep file and line
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto   = "thin"
+strip = true

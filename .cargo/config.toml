@@ -1,0 +1,13 @@
+[build]
+rustflags = ["-D", "warnings"]
+# the build goes in tmp/, which the sandbox can write (CI makes it)
+target-dir = "tmp/target"
+
+[env]
+# xcrun's lookup cache in tmp/ too: its default in /var/folders/ is denied by the sandbox
+xcrun_db = { value = "tmp/xcrun_db", relative = true }
+
+[net]
+# the shared crates come from git;
+# cargo's built-in ssh does not do agent auth, the git CLI does
+git-fetch-with-cli = true

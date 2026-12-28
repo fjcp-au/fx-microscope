@@ -1,0 +1,16 @@
+/tmp
+__pycache__/
+**/*.agent/conversation/
+**/*.agent/shells.json*
+**/*.agent/stopped.json*
+**/*.agent/reminders.json*
+
+# macromail: per-machine, not committed
+/.microspace/mail/
+
+# extra engineers' git worktrees
+/worktrees/
+
+# per-machine files
+.envrc
+.nova/

@@ -1,0 +1,43 @@
+[package]
+name        = "microscope"
+description = "fx-microscope (MICS): the terminal UI for MICA --- one agent's session, drawn from the agent core's JSONL protocol"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "microscope"
+path = "src/main.rs"
+
+# the same binary under its alternative names: identical argv, identical
+# behaviour --- three links, one program
+[[bin]]
+name = "mics"
+path = "src/main.rs"
+
+[[bin]]
+name = "fx-microscope"
+path = "src/main.rs"
+
+[dependencies]
+# the wire: microprotocol is the shared contract, fx-microprotocol's crate,
+# pinned to a release tag of the local checkout; the harness and its front ends hold it in lockstep
+microprotocol = { git = "file:///Users/felix/Development/fx-agents/fx-microprotocol", tag = "v8.59.2" }
+# the utilities (clock, pyfmt, locations, workdir, spawn, ...): the same repo, the same tag
+microprotocol-util = { git = "file:///Users/felix/Development/fx-agents/fx-microprotocol", tag = "v8.59.2" }
+# the plain log (`$(user-state)/logs/fx-microscope/`): same repo, same tag
+microprotocol-log = { git = "file:///Users/felix/Development/fx-agents/fx-microprotocol", tag = "v8.59.2" }
+toml          = { version = "1" }
+tracing       = "0.1"
+libc          = { workspace = true }
+rustyline     = { workspace = true }
+serde_json    = { workspace = true }
+
+[dev-dependencies]
+microscope-testkit = { workspace = true }
+tempfile           = { workspace = true }
+regex              = { workspace = true }

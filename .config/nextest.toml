@@ -1,0 +1,19 @@
+[profile.ci]
+slow-timeout   = { period = "30s", terminate-after = 4 }
+fail-fast      = false
+failure-output = "immediate-final"
+
+# The two profiles partition the suite by test binary (docs/testing.md):
+# `terminal` drives the real client on a pty against the real core with a fake
+# model on a TCP port, and `oneshot` runs the real core and a fake model the
+# same way, so both must run outside the sandbox; every other binary runs
+# inside it.
+# Keep the two filters each other's `not`.
+
+[profile.inside]
+inherits       = "ci"
+default-filter = "not (binary(terminal) | binary(oneshot))"
+
+[profile.outside]
+inherits       = "ci"
+default-filter = "binary(terminal) | binary(oneshot)"
